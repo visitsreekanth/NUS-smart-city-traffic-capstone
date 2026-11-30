@@ -1,0 +1,2 @@
+P(Congestion),P(Clear Weather),P(Congestion AND Clear Weather),P(Clear Weather | Congestion),P(High Temperature | Congestion),P(Congestion) * P(Clear Weather),Observed Intersection / Expected Intersection,Independence Result,Odds Ratio: Clear vs Non-clear Weather
+0.147290681,0.277798523,0.036573728,0.248309859,0.262957746,0.040917134,0.893848738,Not Independent,0.837372384

@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?><sqlb_project><db path="traffic_analysis.db" readonly="0" foreign_keys="1" case_sensitive_like="0" temp_store="0" wal_autocheckpoint="1000" synchronous="2"/><attached/><window><main_tabs open="structure browser pragmas query" current="3"/></window><tab_structure><column_width id="0" width="300"/><column_width id="1" width="0"/><column_width id="2" width="100"/><column_width id="3" width="1275"/><column_width id="4" width="0"/><expanded_item id="0" parent="1"/><expanded_item id="1" parent="1"/><expanded_item id="2" parent="1"/><expanded_item id="3" parent="1"/></tab_structure><tab_browse><table title="traffic_volume" custom_title="0" dock_id="1" table="4,14:maintraffic_volume"/><dock_state state="000000ff00000000fd00000001000000020000033e000002a7fc0100000001fb000000160064006f0063006b00420072006f007700730065003101000000000000033e0000015c00ffffff0000033e0000000000000004000000040000000800000008fc00000000"/><default_encoding codec=""/><browse_table_settings><table schema="main" name="traffic_volume" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="101"/><column index="2" value="54"/><column index="3" value="51"/><column index="4" value="59"/><column index="5" value="64"/><column index="6" value="101"/><column index="7" value="257"/><column index="8" value="156"/><column index="9" value="89"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table></browse_table_settings></tab_browse><tab_sql><sql name="verify_loading">SELECT COUNT(*) AS row_count FROM traffic_volume;
+PRAGMA table_info(traffic_volume);</sql><sql name="traffic_trend">WITH yearly_totals AS (
+    SELECT
+        strftime('%Y', date_time) AS year,
+        SUM(traffic_volume) AS total_traffic
+    FROM traffic_volume
+    GROUP BY strftime('%Y', date_time)
+)
+
+SELECT
+    year,
+    total_traffic,
+    LAG(total_traffic) OVER (ORDER BY year) AS previous_year_traffic,
+    total_traffic - LAG(total_traffic) OVER (ORDER BY year) AS change,
+
+    CASE
+        WHEN LAG(total_traffic) OVER (ORDER BY year) IS NULL
+            THEN 'No previous year'
+        WHEN total_traffic &gt; LAG(total_traffic) OVER (ORDER BY year)
+            THEN 'Increase'
+        WHEN total_traffic &lt; LAG(total_traffic) OVER (ORDER BY year)
+            THEN 'Decrease'
+        ELSE 'No Change'
+    END AS trend
+
+FROM yearly_totals
+ORDER BY year;
+
+
+/*
+Traffic volume increased significantly between 2012 and 2013.
+Traffic volume increased from 8,208,767 in 2012 to 28,177,412 in 2013, an increase of 19,968,645. This is the largest year-on-year increase in the given data, indicating a substantial rise in traffic during this period.
+
+Traffic volume showed fluctuations rather than a consistent trend.
+After the increase in 2013, traffic volume decreased in 2014 and 2015, falling to 14,181,206. It then increased again in 2016 and 2017, reaching the highest value of 35,428,156 in 2017, before declining to 25,914,633 in 2018. This indicates that traffic volume varied considerably from year to year rather than following a steady upward or downward pattern.
+
+2017 recorded the highest traffic volume in the available data.
+Traffic volume reached 35,428,156 in 2017, following increases in both 2016 and 2017. However, the volume dropped by 9,513,523 in 2018, showing a significant decline after the peak.
+
+*/</sql><sql name="Holiday_temp">
+WITH hol AS (
+    SELECT DISTINCT
+        date(date_time) AS holiday_date,
+        holiday
+    FROM traffic_volume
+    WHERE holiday IN ('New Years Day', 'Labor Day')
+      AND strftime('%Y', date_time) IN ('2015', '2016', '2017')
+)
+
+SELECT
+    h.holiday,
+    strftime('%Y', h.holiday_date) AS year,
+    h.holiday_date,
+    ROUND(AVG(t.temp) - 273.15, 2) AS avg_temp_c,
+    ROUND(AVG(t.traffic_volume), 0) AS avg_traffic
+
+FROM hol h
+JOIN traffic_volume t
+    ON date(t.date_time) = h.holiday_date
+   AND t.temp &gt; 0
+
+GROUP BY
+    h.holiday,
+    h.holiday_date
+
+ORDER BY
+    year,
+    h.holiday;</sql><sql name="statistics">
+WITH ordered AS (
+    SELECT
+        traffic_volume,
+        ROW_NUMBER() OVER (ORDER BY traffic_volume) AS rn,
+        COUNT(*) OVER () AS n
+    FROM traffic_volume
+    WHERE traffic_volume IS NOT NULL
+),
+
+stats AS (
+    SELECT
+        COUNT(*) AS record_count,
+
+        -- Mean
+        AVG(traffic_volume) AS mean,
+
+        -- Minimum and maximum
+        MIN(traffic_volume) AS min_volume,
+        MAX(traffic_volume) AS max_volume,
+
+        -- Population variance
+        AVG(
+            (traffic_volume -
+                (SELECT AVG(traffic_volume)
+                 FROM traffic_volume
+                 WHERE traffic_volume IS NOT NULL)
+            ) *
+            (traffic_volume -
+                (SELECT AVG(traffic_volume)
+                 FROM traffic_volume
+                 WHERE traffic_volume IS NOT NULL)
+            )
+        ) AS variance
+
+    FROM traffic_volume
+    WHERE traffic_volume IS NOT NULL
+),
+
+median AS (
+    SELECT
+        AVG(traffic_volume) AS median
+    FROM ordered
+    WHERE rn IN (
+        (n + 1) / 2,
+        (n + 2) / 2
+    )
+)
+
+SELECT
+    record_count,
+    ROUND(mean, 2) AS mean,
+    ROUND(median, 2) AS median,
+    ROUND(SQRT(variance), 2) AS standard_deviation,
+    ROUND(variance, 2) AS variance,
+    max_volume - min_volume AS range,
+    min_volume,
+    max_volume
+FROM stats
+CROSS JOIN median;</sql><sql name="Congestion">SELECT
+  AVG(CASE WHEN traffic_volume &gt; 5500 THEN 1.0 ELSE 0.0 END) AS p_congestion,
+  AVG(CASE WHEN weather_main = 'Clear' THEN 1.0 ELSE 0.0 END) AS p_clear,
+  AVG(CASE WHEN traffic_volume &gt; 5500 AND weather_main = 'Clear' THEN 1.0 ELSE 0.0 END)
+    AS p_congestion_and_clear
+FROM traffic_volume;
+</sql><sql name="probabilities">
+WITH probability_data AS (
+    SELECT
+        COUNT(*) AS total_records,
+
+        -- Congestion: traffic volume &gt; 5500
+        SUM(CASE
+            WHEN traffic_volume &gt; 5500 THEN 1
+            ELSE 0
+        END) AS congestion_records,
+
+        -- Clear weather
+        SUM(CASE
+            WHEN weather_main = 'Clear' THEN 1
+            ELSE 0
+        END) AS clear_weather_records,
+
+        -- High temperature: above 292 Kelvin
+        SUM(CASE
+            WHEN temp &gt; 292 THEN 1
+            ELSE 0
+        END) AS high_temp_records,
+
+        -- Congestion AND clear weather
+        SUM(CASE
+            WHEN traffic_volume &gt; 5500
+             AND weather_main = 'Clear' THEN 1
+            ELSE 0
+        END) AS congestion_clear_records,
+
+        -- Congestion AND high temperature
+        SUM(CASE
+            WHEN traffic_volume &gt; 5500
+             AND temp &gt; 292 THEN 1
+            ELSE 0
+        END) AS congestion_high_temp_records,
+
+        -- Congestion AND non-clear weather
+        SUM(CASE
+            WHEN traffic_volume &gt; 5500
+             AND weather_main &lt;&gt; 'Clear' THEN 1
+            ELSE 0
+        END) AS congestion_nonclear_records,
+
+        -- No congestion AND clear weather
+        SUM(CASE
+            WHEN traffic_volume &lt;= 5500
+             AND weather_main = 'Clear' THEN 1
+            ELSE 0
+        END) AS no_congestion_clear_records,
+
+        -- No congestion AND non-clear weather
+        SUM(CASE
+            WHEN traffic_volume &lt;= 5500
+             AND weather_main &lt;&gt; 'Clear' THEN 1
+            ELSE 0
+        END) AS no_congestion_nonclear_records
+
+    FROM traffic_volume
+),
+
+probabilities AS (
+    SELECT
+        *,
+        1.0 * congestion_records / total_records
+            AS p_congestion,
+
+        1.0 * clear_weather_records / total_records
+            AS p_clear_weather,
+
+        1.0 * congestion_clear_records / total_records
+            AS p_congestion_clear
+
+    FROM probability_data
+)
+
+SELECT
+    -- 3.1 Basic probability
+
+    ROUND(p_congestion, 9)
+        AS &quot;P(Congestion)&quot;,
+
+    ROUND(p_clear_weather, 9)
+        AS &quot;P(Clear Weather)&quot;,
+
+    ROUND(p_congestion_clear, 9)
+        AS &quot;P(Congestion AND Clear Weather)&quot;,
+
+    -- 3.2 Conditional probability
+
+    ROUND(
+        1.0 * congestion_clear_records /
+        NULLIF(congestion_records, 0), 9
+    ) AS &quot;P(Clear Weather | Congestion)&quot;,
+
+    ROUND(
+        1.0 * congestion_high_temp_records /
+        NULLIF(congestion_records, 0), 9
+    ) AS &quot;P(High Temperature | Congestion)&quot;,
+
+    -- Independence test
+
+    ROUND(
+        p_congestion * p_clear_weather, 9
+    ) AS &quot;P(Congestion) * P(Clear Weather)&quot;,
+
+    ROUND(
+        p_congestion_clear /
+        NULLIF(p_congestion * p_clear_weather, 0), 9
+    ) AS &quot;Observed Intersection / Expected Intersection&quot;,
+
+    CASE
+        WHEN ABS(
+            p_congestion_clear -
+            (p_congestion * p_clear_weather)
+        ) &lt; 0.000000001
+        THEN 'Independent'
+        ELSE 'Not Independent'
+    END AS &quot;Independence Result&quot;,
+
+    -- Odds ratio: Clear vs Non-clear weather
+
+    ROUND(
+        1.0 * congestion_clear_records *
+        no_congestion_nonclear_records
+        /
+        NULLIF(
+            congestion_nonclear_records *
+            no_congestion_clear_records, 0
+        ), 9
+    ) AS &quot;Odds Ratio: Clear vs Non-clear Weather&quot;
+
+FROM probabilities;
+</sql><current_tab id="5"/></tab_sql></sqlb_project>

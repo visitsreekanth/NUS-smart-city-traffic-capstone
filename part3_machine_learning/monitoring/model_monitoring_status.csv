@@ -1,0 +1,4 @@
+check,value,threshold,status
+classification_roc_auc,0.9650916372033363,0.7,PASS
+best_regression_r2,0.9449257548849339,0.5,PASS
+neural_network_r2,0.9397045865565438,0.5,PASS

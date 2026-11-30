@@ -1,0 +1,16 @@
+2026-11-30 23:40:36,742 | INFO     | __main__ | CLI command invoked: build | arguments: {'debug': False, 'command': 'build'}
+2026-11-30 23:40:36,836 | INFO     | pipeline | Raw data loaded successfully: 48204 rows, 9 columns
+2026-11-30 23:40:36,900 | WARNING  | pipeline | Filled 48143 missing holiday values with 'none'
+2026-11-30 23:40:36,903 | INFO     | pipeline | Categorical values standardised
+2026-11-30 23:40:36,925 | INFO     | pipeline | Date/time validation passed
+2026-11-30 23:40:37,097 | WARNING  | pipeline | Removed 17 duplicate rows
+2026-11-30 23:40:37,123 | WARNING  | pipeline | Imputed 1 invalid rainfall values
+2026-11-30 23:40:37,165 | INFO     | pipeline | Cleaning completed: 48187 rows, 9 columns
+2026-11-30 23:40:37,493 | INFO     | pipeline | Cleaned dataset saved to C:\Users\visit\Desktop\NUS\Capstone\Delivery\latest\smart-city-traffic-capstone\part2_python\outputs\cleaned_traffic.csv
+2026-11-30 23:40:37,594 | INFO     | feature_engineering | Before feature engineering: 48187 rows, 9 columns
+2026-11-30 23:40:37,648 | INFO     | feature_engineering | After feature engineering: 48187 rows, 22 columns
+2026-11-30 23:40:37,981 | INFO     | feature_engineering | Feature dataset saved to C:\Users\visit\Desktop\NUS\Capstone\Delivery\latest\smart-city-traffic-capstone\part2_python\outputs\traffic_features.csv
+2026-11-30 23:40:38,488 | INFO     | visualizations | Saved figure: C:\Users\visit\Desktop\NUS\Capstone\Delivery\latest\smart-city-traffic-capstone\part2_python\figures\traffic_by_hour.png
+2026-11-30 23:40:38,634 | INFO     | visualizations | Saved figure: C:\Users\visit\Desktop\NUS\Capstone\Delivery\latest\smart-city-traffic-capstone\part2_python\figures\weekday_vs_weekend.png
+2026-11-30 23:40:38,786 | INFO     | visualizations | Saved figure: C:\Users\visit\Desktop\NUS\Capstone\Delivery\latest\smart-city-traffic-capstone\part2_python\figures\traffic_by_weather.png
+2026-11-30 23:40:38,934 | INFO     | visualizations | Saved figure: C:\Users\visit\Desktop\NUS\Capstone\Delivery\latest\smart-city-traffic-capstone\part2_python\figures\traffic_distribution.png
